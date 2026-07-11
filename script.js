@@ -99,7 +99,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Observe section headers and cards
   document.querySelectorAll(
-    '.section-header, .service-card, .team-card, .gallery-item, .about-grid, .location-grid, .contact-grid'
+    '.section-header, .service-card, .team-card, .gallery-item, .about-grid, .location-grid, .contact-centered'
   ).forEach(function (el) {
     el.classList.add('fade-in');
     observer.observe(el);
