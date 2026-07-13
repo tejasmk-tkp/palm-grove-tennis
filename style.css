@@ -71,11 +71,11 @@ a {
 
 .section {
   padding: 100px 0;
-  background: rgba(15, 61, 46, 0.15);
+  background: rgba(15, 61, 46, 0.1);
 }
 
 .section-dark {
-  background: rgba(10, 46, 34, 0.25);
+  background: rgba(10, 46, 34, 0.15);
 }
 
 /* ---------- SECTION HEADERS ---------- */
