@@ -368,7 +368,8 @@
   function resize() {
     W = window.innerWidth;
     H = window.innerHeight;
-    scale = Math.min(W, H) * 0.8 / CH;
+    // Fit court within viewport: depth (2*CH) maps to screen X, width (2*CW) to screen Y
+    scale = Math.min(W / (2 * CH), H / (2 * CW)) * 0.88;
     canvas.width = W * DPR;
     canvas.height = H * DPR;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
