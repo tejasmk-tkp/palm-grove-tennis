@@ -320,20 +320,25 @@
     var s2 = getSwing(rallyDir, bp.y, P2.y);
     var sw1 = Math.sin(playerTime * 1.2) * 2;
     var sw2 = Math.sin(playerTime * 1.2 + 1.8) * 2;
+    // Lateral shuffle along baseline
+    var lat1 = Math.sin(playerTime * 0.7) * 6;
+    var lat2 = Math.sin(playerTime * 0.7 + 2.1) * 6;
+    var p1 = { x: P1.x + lat1, y: P1.y };
+    var p2 = { x: P2.x + lat2, y: P2.y };
 
-    var p1z = project(P1.x, P1.y, 0).z;
-    var p2z = project(P2.x, P2.y, 0).z;
+    var p1z = project(p1.x, p1.y, 0).z;
+    var p2z = project(p2.x, p2.y, 0).z;
 
     if (p1z < p2z) {
-      drawPlayer(P2, -1, s2, sw2);
+      drawPlayer(p2, -1, s2, sw2);
       drawBall(bp);
       drawHits();
-      drawPlayer(P1, 1, s1, sw1);
+      drawPlayer(p1, 1, s1, sw1);
     } else {
-      drawPlayer(P1, 1, s1, sw1);
+      drawPlayer(p1, 1, s1, sw1);
       drawBall(bp);
       drawHits();
-      drawPlayer(P2, -1, s2, sw2);
+      drawPlayer(p2, -1, s2, sw2);
     }
   }
 
