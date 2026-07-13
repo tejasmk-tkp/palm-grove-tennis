@@ -229,7 +229,7 @@
     var hitZ = 9;
     var z = hitZ + Math.sin(t * Math.PI) * (BALL_ARC - hitZ);
     return {
-      y: -108 + e * 216,
+      y: rallyDir * (-108 + e * 216),
       z: z,
       x: Math.sin(t * Math.PI * 2.5) * 3
     };
