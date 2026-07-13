@@ -28,29 +28,24 @@
   let playerSway = 0;         // idle animation phase
 
   // ---- camera ----
-  const MIN_ANGLE = 12;       // degrees — starting tilt
-  const MAX_ANGLE = 52;       // degrees — full scroll
+  const MIN_ANGLE = 8;        // degrees — starting tilt (near top of page)
+  const MAX_ANGLE = 58;       // degrees — full scroll
 
   // ---- resize ----
   function resize() {
-    const rect = canvas.parentElement.getBoundingClientRect();
-    W = rect.width;
-    H = rect.height;
+    W = window.innerWidth;
+    H = window.innerHeight;
     canvas.width = W * DPR;
     canvas.height = H * DPR;
-    // scale once, not per frame
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   }
   resize();
   window.addEventListener('resize', resize);
 
-  // ---- scroll tracking ----
+  // ---- scroll tracking (full page) ----
   function onScroll() {
-    const hero = canvas.closest('.hero');
-    if (!hero) return;
-    const rect = hero.getBoundingClientRect();
-    const heroH = hero.offsetHeight;
-    scrollProgress = Math.max(0, Math.min(1, -rect.top / heroH));
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    scrollProgress = maxScroll > 0 ? Math.max(0, Math.min(1, window.scrollY / maxScroll)) : 0;
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
@@ -105,7 +100,8 @@
   function drawBackground() {
     // subtle gradient
     const grad = ctx.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, Math.max(W, H) * 0.7);
-    grad.addColorStop(0, '#0f3d2e');
+    grad.addColorStop(0, '#1a6b4d');
+    grad.addColorStop(0.5, '#0f3d2e');
     grad.addColorStop(1, '#061e16');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
@@ -119,10 +115,10 @@
       project( CW,  CH, 0),
       project(-CW,  CH, 0),
     ];
-    drawPoly(c, '#134d38', 'rgba(204,255,0,0.35)', 1.5);
+    drawPoly(c, '#1a6b4d', 'rgba(204,255,0,0.5)', 2);
 
     // ---- lines ----
-    const lineOpts = { color: 'rgba(255,255,255,0.75)', width: 1.5 };
+    const lineOpts = { color: 'rgba(255,255,255,0.9)', width: 2 };
 
     // doubles sidelines
     drawLine(project(-CW, -CH, 0), project(-CW, CH, 0), lineOpts.color, lineOpts.width);
@@ -130,25 +126,25 @@
 
     // singles sidelines
     const S = 34; // singles half-width
-    drawLine(project(-S, -CH, 0), project(-S, CH, 0), 'rgba(255,255,255,0.5)', 1.2);
-    drawLine(project( S, -CH, 0), project( S, CH, 0), 'rgba(255,255,255,0.5)', 1.2);
+    drawLine(project(-S, -CH, 0), project(-S, CH, 0), 'rgba(255,255,255,0.65)', 1.5);
+    drawLine(project( S, -CH, 0), project( S, CH, 0), 'rgba(255,255,255,0.65)', 1.5);
 
     // baselines (thicker)
-    drawLine(project(-CW, -CH, 0), project(CW, -CH, 0), 'rgba(255,255,255,0.85)', 2.5);
-    drawLine(project(-CW,  CH, 0), project(CW,  CH, 0), 'rgba(255,255,255,0.85)', 2.5);
+    drawLine(project(-CW, -CH, 0), project(CW, -CH, 0), 'rgba(255,255,255,0.95)', 3);
+    drawLine(project(-CW,  CH, 0), project(CW,  CH, 0), 'rgba(255,255,255,0.95)', 3);
 
     // service lines
     const SL = 44; // service line offset from centre
-    drawLine(project(-S, -SL, 0), project(S, -SL, 0), 'rgba(255,255,255,0.65)', 1.5);
-    drawLine(project(-S,  SL, 0), project(S,  SL, 0), 'rgba(255,255,255,0.65)', 1.5);
+    drawLine(project(-S, -SL, 0), project(S, -SL, 0), 'rgba(255,255,255,0.8)', 2);
+    drawLine(project(-S,  SL, 0), project(S,  SL, 0), 'rgba(255,255,255,0.8)', 2);
 
     // centre service line
-    drawLine(project(0, -SL, 0), project(0, 0, 0), 'rgba(255,255,255,0.6)', 1.2);
-    drawLine(project(0,  SL, 0), project(0, 0, 0), 'rgba(255,255,255,0.6)', 1.2);
+    drawLine(project(0, -SL, 0), project(0, 0, 0), 'rgba(255,255,255,0.7)', 1.5);
+    drawLine(project(0,  SL, 0), project(0, 0, 0), 'rgba(255,255,255,0.7)', 1.5);
 
     // centre marks (small ticks on baselines)
-    drawLine(project(0, -CH, 0), project(0, -CH + 4, 0), 'rgba(255,255,255,0.7)', 1.5);
-    drawLine(project(0,  CH, 0), project(0,  CH - 4, 0), 'rgba(255,255,255,0.7)', 1.5);
+    drawLine(project(0, -CH, 0), project(0, -CH + 4, 0), 'rgba(255,255,255,0.85)', 2);
+    drawLine(project(0,  CH, 0), project(0,  CH - 4, 0), 'rgba(255,255,255,0.85)', 2);
   }
 
   function drawNet() {

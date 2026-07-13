@@ -71,10 +71,11 @@ a {
 
 .section {
   padding: 100px 0;
+  background: rgba(15, 61, 46, 0.15);
 }
 
 .section-dark {
-  background: var(--green-darker);
+  background: rgba(10, 46, 34, 0.25);
 }
 
 /* ---------- SECTION HEADERS ---------- */
@@ -100,6 +101,7 @@ a {
   color: var(--white);
   line-height: 1.2;
   margin-bottom: 16px;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.5);
 }
 
 .section-divider {
@@ -266,13 +268,15 @@ a {
   overflow: hidden;
 }
 
+/* ---------- FULL-PAGE CANVAS BACKGROUND ---------- */
 #court-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
   display: block;
-  z-index: 0;
+  z-index: -1;
 }
 
 .hero-overlay {
@@ -282,9 +286,9 @@ a {
   pointer-events: none;
   background: linear-gradient(
     135deg,
-    rgba(6, 30, 22, 0.15) 0%,
-    rgba(10, 46, 34, 0.1) 50%,
-    rgba(15, 61, 46, 0.15) 100%
+    rgba(6, 30, 22, 0.12) 0%,
+    rgba(10, 46, 34, 0.08) 50%,
+    rgba(15, 61, 46, 0.12) 100%
   );
 }
 
@@ -396,6 +400,7 @@ a {
 .about-text p {
   color: var(--text-primary);
   margin-bottom: 16px;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
 }
 
 .about-mission {
@@ -431,8 +436,8 @@ a {
 }
 
 .service-card {
-  background: var(--green-dark);
-  border: 1px solid var(--border-light);
+  background: rgba(15, 61, 46, 0.45);
+  border: 1px solid var(--border-accent);
   border-radius: var(--radius);
   padding: 40px 30px;
   text-align: center;
@@ -539,8 +544,8 @@ a {
 }
 
 .team-card {
-  background: var(--green-dark);
-  border: 1px solid var(--border-light);
+  background: rgba(15, 61, 46, 0.45);
+  border: 1px solid var(--border-accent);
   border-radius: var(--radius);
   padding: 36px 28px;
   text-align: center;
@@ -665,8 +670,8 @@ a {
 }
 
 .contact-card {
-  background: var(--green-dark);
-  border: 1px solid var(--border-light);
+  background: rgba(15, 61, 46, 0.45);
+  border: 1px solid var(--border-accent);
   border-radius: var(--radius);
   padding: 40px 36px;
   text-align: center;
