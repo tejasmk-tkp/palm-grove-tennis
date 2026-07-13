@@ -1,7 +1,6 @@
 /* ========================================
-   PALM GROVES — Intro Animation
-   Silhouette tennis serve on black.
-   White figure, green ball.
+   PALM GROVES — Intro Animation v3
+   Clean joint-based silhouette serve.
    ======================================== */
 
 (function () {
@@ -15,14 +14,12 @@
 
   var W, H, s;
   var startTime = -1;
-  var fadeStart = 2.8;
-  var duration = 3.5;
   var running = true;
 
   function resize() {
     W = window.innerWidth;
     H = window.innerHeight;
-    s = Math.min(W, H) / 600;
+    s = Math.min(W, H) / 550;
     canvas.width = W * DPR;
     canvas.height = H * DPR;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -30,85 +27,141 @@
   resize();
   window.addEventListener('resize', resize);
 
-  // ── helpers ──
-  function dot(x, y, r, color) {
-    ctx.fillStyle = color;
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  function dot(x, y, r, c) {
+    ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
   }
-  function path(pts, color, w, close) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = w || 4;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-    if (close) ctx.closePath();
-    ctx.stroke();
+  function thickLine(x1, y1, x2, y2, c, w) {
+    ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
   }
 
-  // ── draw silhouette player ──
-  function drawPlayer(swingT, ballX, ballY) {
-    var cx = W * 0.38;
-    var cy = H * 0.55;
-    var col = 'rgba(255,255,255,0.92)';
+  // ── Pose: array of [x, y] relative to body centre ──
+  // Index: 0=head, 1=shoulder, 2=hip, 3=r-knee, 4=r-foot, 5=l-knee, 6=l-foot,
+  //        7=r-hand (racket), 8=r-elbow, 9=l-hand (up), 10=l-elbow
+  var POSES = {
+    // Wind-up: racket back, left arm up reaching
+    windup: [
+      [0, -70], [0, -55], [0, -30],
+      [8, -8], [14, 35],
+      [-8, -10], [-16, 30],
+      [-40, -20], [-20, -32],  // racket arm (elbow, hand)
+      [8, -78], [4, -65]       // reaching arm (hand, elbow)
+    ],
+    // Contact: racket up, ball contact
+    contact: [
+      [0, -70], [0, -55], [0, -28],
+      [6, -5], [10, 38],
+      [-6, -8], [-14, 32],
+      [42, -78], [25, -60],    // racket arm (hand UP, elbow)
+      [6, -82], [3, -68]       // reaching arm
+    ],
+    // Follow-through: racket forward
+    follow: [
+      [0, -70], [0, -55], [0, -28],
+      [4, -2], [8, 40],
+      [-4, -6], [-12, 34],
+      [55, -50], [35, -55],    // racket arm (hand forward)
+      [2, -75], [2, -64]       // reaching arm
+    ]
+  };
+
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  function getPose(t) {
+    var poseA, poseB, blend;
+    if (t < 0.4) {
+      // Wind-up
+      poseA = POSES.windup;
+      poseB = POSES.windup;
+      blend = t / 0.4;
+    } else if (t < 0.6) {
+      // Wind-up → Contact (the swing)
+      poseA = POSES.windup;
+      poseB = POSES.contact;
+      blend = (t - 0.4) / 0.2;
+    } else if (t < 0.75) {
+      // Contact → Follow-through
+      poseA = POSES.contact;
+      poseB = POSES.follow;
+      blend = (t - 0.6) / 0.15;
+    } else {
+      // Hold follow-through
+      poseA = POSES.follow;
+      poseB = POSES.follow;
+      blend = 1;
+    }
+
+    var result = [];
+    for (var i = 0; i < poseA.length; i++) {
+      result.push([
+        lerp(poseA[i][0], poseB[i][0], blend),
+        lerp(poseA[i][1], poseB[i][1], blend)
+      ]);
+    }
+    return result;
+  }
+
+  // ── Draw from pose joints ──
+  function drawPose(pose, cx, cy) {
+    var sc = s;
+    var col = 'rgba(255,255,255,0.9)';
     var col2 = 'rgba(255,255,255,0.5)';
+    var colR = 'rgba(204,255,0,0.85)';
 
-    // Shadow on ground
+    function p(i) { return { x: cx + pose[i][0]*sc, y: cy + pose[i][1]*sc }; }
+
+    // Ground shadow
     ctx.fillStyle = 'rgba(255,255,255,0.06)';
     ctx.beginPath();
-    ctx.ellipse(cx, cy + 35*s, 45*s, 7*s, 0, 0, Math.PI*2);
+    ctx.ellipse(cx, cy + 45*sc, 50*sc, 8*sc, 0, 0, Math.PI*2);
     ctx.fill();
 
-    // ── Legs (bent, athletic stance) ──
-    // Left leg (back)
-    path([
-      [cx - 4*s, cy - 32*s],
-      [cx - 14*s, cy - 10*s],
-      [cx - 22*s, cy + 30*s]
-    ], col2, 9*s);
-    // Right leg (front, bent)
-    path([
-      [cx + 4*s, cy - 32*s],
-      [cx + 6*s, cy - 8*s],
-      [cx + 18*s, cy + 25*s]
-    ], col2, 9*s);
-    // Feet
-    dot(cx - 22*s, cy + 30*s, 5*s, col2);
-    dot(cx + 18*s, cy + 25*s, 5*s, col2);
+    // Legs
+    var hip = p(2);
+    thickLine(hip.x, hip.y, p(3).x, p(3).y, col2, 10*s);
+    thickLine(p(3).x, p(3).y, p(4).x, p(4).y, col2, 8*s);
+    thickLine(hip.x, hip.y, p(5).x, p(5).y, col2, 10*s);
+    thickLine(p(5).x, p(5).y, p(6).x, p(6).y, col2, 8*s);
+    dot(p(4).x, p(4).y, 5*s, col2);
+    dot(p(6).x, p(6).y, 5*s, col2);
 
-    // ── Torso (curved back — serving arch) ──
-    var arch = -4 * s * swingT;
-    path([
-      [cx - 10*s, cy - 64*s],
-      [cx + 5*s, cy - 55*s],
-      [cx + 12*s + arch, cy - 40*s],
-      [cx + 10*s, cy - 32*s]
-    ], col, 14*s);
+    // Torso (arching curve)
+    var sh = p(1);
+    var hi = p(2);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 16*s;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    var midX = (sh.x + hi.x) / 2 - 5*s;
+    var midY = (sh.y + hi.y) / 2;
+    ctx.moveTo(sh.x, sh.y);
+    ctx.quadraticCurveTo(midX, midY, hi.x, hi.y);
+    ctx.stroke();
 
-    // ── Head ──
-    dot(cx - 5*s, cy - 76*s, 11*s, col);
+    // Head
+    dot(p(0).x, p(0).y, 12*s, col);
 
-    // ── Left arm (racket arm — pulling back, ready to swing) ──
-    var laA = 2.0 + swingT * 0.8; // starts pulled back, comes forward on swing
-    var laLen = 38 * s;
-    var lsx = cx + 10*s + arch;
-    var lsy = cy - 58*s;
-    var lex = lsx + Math.cos(laA) * laLen;
-    var ley = lsy + Math.sin(laA) * laLen;
-    path([[lsx, lsy], [lex, ley]], col, 8*s);
+    // Reaching arm (left arm, index 9-10)
+    thickLine(p(1).x - 5*s, p(1).y, p(10).x, p(10).y, col, 8*s);
+    thickLine(p(10).x, p(10).y, p(9).x, p(9).y, col, 7*s);
 
-    // Racket handle
-    var rLen = 28 * s;
-    var rx = lex + Math.cos(laA - 0.2) * rLen;
-    var ry = ley + Math.sin(laA - 0.2) * rLen;
-    path([[lex, ley], [rx, ry]], 'rgba(204,255,0,0.85)', 8*s);
+    // Racket arm (right arm, index 7-8)
+    thickLine(p(1).x + 5*s, p(1).y, p(8).x, p(8).y, col, 8*s);
+    thickLine(p(8).x, p(8).y, p(7).x, p(7).y, col, 7*s);
+
+    // Racket from hand
+    var hand = p(7);
+    var racketAngle = Math.atan2(hand.y - p(8).y, hand.x - p(8).x);
+    var rLen = 30*s;
+    var rx = hand.x + Math.cos(racketAngle - 0.2) * rLen;
+    var ry = hand.y + Math.sin(racketAngle - 0.2) * rLen;
+    thickLine(hand.x, hand.y, rx, ry, colR, 8*s);
 
     // Racket head
-    var rAngle = Math.atan2(ry - ley, rx - lex);
+    var rA = Math.atan2(ry - hand.y, rx - hand.x);
     ctx.save();
     ctx.translate(rx, ry);
-    ctx.rotate(rAngle);
+    ctx.rotate(rA);
     ctx.strokeStyle = 'rgba(204,255,0,0.7)';
     ctx.lineWidth = 5*s;
     ctx.beginPath(); ctx.ellipse(0, 0, 16*s, 9*s, 0, 0, Math.PI*2); ctx.stroke();
@@ -117,41 +170,49 @@
     ctx.beginPath(); ctx.ellipse(0, 0, 11*s, 6*s, 0, 0, Math.PI*2); ctx.stroke();
     ctx.restore();
 
-    // ── Right arm (reaching UP for the ball toss) ──
-    var raA = -1.7 + swingT * 0.3;
-    var raLen = 34 * s;
-    var rsx = cx - 8*s + arch*0.5;
-    var rsy = cy - 62*s;
-    var rex = rsx + Math.cos(raA) * raLen * 0.9;
-    var rey = rsy + Math.sin(raA) * raLen;
-    // Extended arm pointing up
-    path([[rsx, rsy], [rex, rey]], col, 7*s);
-    // Fingers/hand
-    dot(rex, rey, 4*s, col);
+    return hand;
   }
 
-  // ── draw ball ──
-  function drawBall(x, y) {
-    // Glow
-    var g = ctx.createRadialGradient(x, y, 0, x, y, 28*s);
+  function drawBall(x, y, trail) {
+    if (trail) {
+      for (var i = 0; i < trail.length; i++) {
+        var a = (1 - i / trail.length) * 0.3;
+        dot(trail[i].x, trail[i].y, (5 - i * 0.25) * s, 'rgba(204,255,0,'+a+')');
+      }
+    }
+
+    var g = ctx.createRadialGradient(x, y, 0, x, y, 25*s);
     g.addColorStop(0, 'rgba(204,255,0,0.4)');
     g.addColorStop(1, 'rgba(204,255,0,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(x - 28*s, y - 28*s, 56*s, 56*s);
+    ctx.fillStyle = g; ctx.fillRect(x - 25*s, y - 25*s, 50*s, 50*s);
 
-    // Ball
-    ctx.shadowColor = '#ccff00';
-    ctx.shadowBlur = 18;
+    ctx.shadowColor = '#ccff00'; ctx.shadowBlur = 18;
     dot(x, y, 7*s, '#ccff00');
     ctx.shadowBlur = 0;
 
-    // Seam
     ctx.strokeStyle = 'rgba(255,255,255,0.3)';
     ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(x, y, 7*s, -Math.PI/3, 0);
-    ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, 7*s, -Math.PI/3, 0); ctx.stroke();
   }
+
+  // ── hit flash ──
+  function drawHit(x, y, life) {
+    if (life <= 0) return;
+    var r = (1 - life) * 18 + 5;
+    var a = life * 0.9;
+    ctx.strokeStyle = 'rgba(204,255,0,'+a+')';
+    ctx.lineWidth = 3;
+    for (var j = 0; j < 8; j++) {
+      var ang = j * Math.PI / 4 + (1-life) * 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(ang)*r*0.3, y + Math.sin(ang)*r*0.3);
+      ctx.lineTo(x + Math.cos(ang)*r, y + Math.sin(ang)*r);
+      ctx.stroke();
+    }
+  }
+
+  // ── ball trail ──
+  var trail = [];
 
   // ── loop ──
   function loop(ts) {
@@ -159,74 +220,73 @@
     if (startTime < 0) startTime = ts;
 
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
 
     var t = (ts - startTime) / 1000;
+    var duration = 3.8;
     var progress = Math.min(1, t / duration);
 
-    // Swing phase
-    var swingT = 0;
-    if (progress < 0.35) {
-      // Wind-up
-      swingT = progress / 0.35 * 0.6;
-    } else if (progress < 0.55) {
-      // Swing forward
-      swingT = 0.6 + ((progress - 0.35) / 0.2) * 0.4;
-    } else {
-      // Follow through
-      swingT = Math.max(0, 1 - (progress - 0.55) / 0.15);
-    }
+    // Player pose
+    var poseT = progress < 0.7 ? progress / 0.7 : 1;
+    var cx = W * 0.4;
+    var cy = H * 0.55;
+    var pose = getPose(poseT);
+    var handPos = drawPose(pose, cx, cy);
 
-    // Ball position (serving: tossed up, then hit)
-    var ballX = W * 0.55;
-    var ballY = H * 0.25;
+    // Ball trajectory
+    var bx, by;
+    var hitContact = false;
+    var hitLife = 0;
 
-    if (progress < 0.2) {
-      // Ball on way up
-      var bp = progress / 0.2;
-      ballY = H * 0.55 - bp * H * 0.3;
-      ballX = W * 0.5 + bp * W * 0.05;
+    if (progress < 0.15) {
+      // Ball in hand (rising)
+      var bp = progress / 0.15;
+      bx = cx + 8*s + bp * 5*s;
+      by = cy - 65*s - bp * 35*s;
     } else if (progress < 0.35) {
-      // Ball at peak, slightly forward
-      var bp2 = (progress - 0.2) / 0.15;
-      ballY = H * 0.25 - bp2 * H * 0.02;
-      ballX = W * 0.55 + bp2 * W * 0.03;
+      // Ball tossed up, hanging
+      var bp2 = (progress - 0.15) / 0.2;
+      bx = cx + 13*s + bp2 * 8*s;
+      by = cy - 100*s - bp2 * 20*s;
+    } else if (progress < 0.5) {
+      // Ball at peak, beginning to drop slightly into hitting zone
+      var bp3 = (progress - 0.35) / 0.15;
+      bx = cx + 21*s + bp3 * 15*s;
+      by = cy - 120*s + bp3 * 25*s;
     } else if (progress < 0.55) {
-      // Ball getting hit - move it into contact zone
-      var bp3 = (progress - 0.35) / 0.2;
-      ballY = H * 0.23 - bp3 * H * 0.05;
-      ballX = W * 0.58 + bp3 * W * 0.02;
-    } else if (progress < 0.7) {
+      // CONTACT! Ball meets racket
+      var bp4 = (progress - 0.5) / 0.05;
+      bx = handPos.x;
+      by = handPos.y;
+      hitContact = true;
+      hitLife = 1;
+    } else if (progress < 0.8) {
       // Ball launched away
-      var bp4 = (progress - 0.55) / 0.15;
-      ballX = W * 0.6 + bp4 * W * 0.35;
-      ballY = H * 0.18 - bp4 * H * 0.08;
+      var bp5 = (progress - 0.55) / 0.25;
+      bx = handPos.x + bp5 * W * 0.5;
+      by = handPos.y - bp5 * H * 0.12;
       // Trail
-      for (var i = 0; i < 12; i++) {
-        var tb = bp4 - i * 0.02;
-        if (tb < 0) continue;
-        var tx = W * 0.6 + tb * W * 0.35;
-        var ty = H * 0.18 - tb * H * 0.08;
-        dot(tx, ty, (5 - i * 0.3) * s, 'rgba(204,255,0,' + ((1 - i/12) * 0.3) + ')');
-      }
+      trail.push({ x: bx, y: by });
+      if (trail.length > 15) trail.shift();
+    } else {
+      bx = handPos.x + 0.25 * W * 0.5;
+      by = handPos.y - 0.25 * H * 0.12;
     }
 
-    drawPlayer(swingT, ballX, ballY);
-    drawBall(ballX, ballY);
+    drawBall(bx, by, trail);
+    if (hitContact) drawHit(bx, by, 1 - (progress - 0.5) / 0.05);
 
-    // ── BOTTOM TEXT ──
-    if (progress < 0.8) {
-      ctx.fillStyle = 'rgba(255,255,255,' + (0.08 + 0.3 * (1 - progress/0.8)) + ')';
-      ctx.font = (18 * s) + 'px "Playfair Display", Georgia, serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('Serve. Rally. Champion.', W/2, H * 0.88);
-    }
+    // Bottom text
+    ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.3, (1 - progress/0.8) * 0.4) + ')';
+    ctx.font = (18*s) + 'px "Playfair Display", Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Serve. Rally. Champion.', W/2, H * 0.88);
 
-    // ── Fade out ──
+    // Fade out
+    var fadeStart = 3.0;
     var alpha = 1;
-    if (progress > fadeStart / duration) {
-      alpha = 1 - (progress - fadeStart / duration) / ((duration - fadeStart) / duration);
+    if (t > fadeStart) {
+      alpha = 1 - (t - fadeStart) / (duration - fadeStart);
       alpha = Math.max(0, alpha);
     }
     overlay.style.opacity = alpha;
