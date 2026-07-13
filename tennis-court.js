@@ -153,22 +153,18 @@
     ctx.fillStyle = 'rgba(0,0,0,0.15)';
     ctx.beginPath(); ctx.ellipse(sh.x, sh.y, 8*sc/2, 4*sc/2, 0, 0, Math.PI*2); ctx.fill();
 
-    // Legs (spread)
-    var thigh = function(side) { return p(side * 4 + sway*0.3, 0, 3); };
-    var foot = function(side) { return p(side * 7 + sway*0.3, -LL*0.8, 0); };
-    var knee = function(side) { return p(side * 5 + sway*0.2, -LL*0.45, 2); };
+    // Legs (straight lines — hip → knee → foot)
+    function knee(side) { return p(side * 5 + sway*0.4, -LL*0.5, 2); }
+    function foot(side) { return p(side * 7 + sway*0.5, -LL*0.8, 0); }
+    var hip = p(sway*0.5, 0, 1);
 
-    var fR = foot(1), fL = foot(-1);
-    var kR = knee(1), kL = knee(-1);
-    var hip = p(sway*0.3, 0, 1);
-
-    ctx.strokeStyle = col2; ctx.lineWidth = 3; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(hip.x, hip.y);
-    ctx.quadraticCurveTo(kR.x, kR.y, fR.x, fR.y); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(hip.x, hip.y);
-    ctx.quadraticCurveTo(kL.x, kL.y, fL.x, fL.y); ctx.stroke();
-    dot(fR.x, fR.y, 3*sc/2, col2);
-    dot(fL.x, fL.y, 3*sc/2, col2);
+    ctx.strokeStyle = col2; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(hip.x, hip.y); ctx.lineTo(knee(1).x, knee(1).y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(knee(1).x, knee(1).y); ctx.lineTo(foot(1).x, foot(1).y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(hip.x, hip.y); ctx.lineTo(knee(-1).x, knee(-1).y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(knee(-1).x, knee(-1).y); ctx.lineTo(foot(-1).x, foot(-1).y); ctx.stroke();
+    dot(foot(1).x, foot(1).y, 3*sc/2, col2);
+    dot(foot(-1).x, foot(-1).y, 3*sc/2, col2);
 
     // Torso — curved thick stroke
     var neck = p(sway*0.15, 0, BL*0.85);
@@ -322,8 +318,8 @@
     var bp = ballPos(ballT);
     var s1 = getSwing(rallyDir, bp.y, P1.y);
     var s2 = getSwing(rallyDir, bp.y, P2.y);
-    var sw1 = Math.sin(playerTime * 1.5) * 0.6;
-    var sw2 = Math.sin(playerTime * 1.5 + 1.3) * 0.6;
+    var sw1 = Math.sin(playerTime * 1.2) * 2;
+    var sw2 = Math.sin(playerTime * 1.2 + 1.8) * 2;
 
     var p1z = project(P1.x, P1.y, 0).z;
     var p2z = project(P2.x, P2.y, 0).z;
