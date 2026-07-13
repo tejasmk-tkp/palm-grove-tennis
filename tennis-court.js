@@ -62,17 +62,27 @@
   }
 
   function project(x, y, z) {
-    var rad = targetAngle * Math.PI / 180;
-    var c = Math.cos(rad), s = Math.sin(rad);
-    // Y-axis rotation: x (width) mixes with z (height) for vertical axis
-    // z > 0 lifts the ball UP on screen
-    var xr = x * c + z * s;
-    var yr = y;
-    var zr = -x * s + z * c;
+    // Two-axis rotation: yaw (Y-axis) + pitch (X-axis)
+    var yawRad = targetAngle * Math.PI / 180;
+    var pitchRad = scrollProgress * 40 * Math.PI / 180;
+
+    var cY = Math.cos(yawRad), sY = Math.sin(yawRad);
+    var cP = Math.cos(pitchRad), sP = Math.sin(pitchRad);
+
+    // Y-axis rotation first (yaw — swings side to side)
+    var x1 = x * cY + z * sY;
+    var y1 = y;
+    var z1 = -x * sY + z * cY;
+
+    // X-axis rotation (pitch — tilts forward)
+    var x2 = x1;
+    var y2 = y1 * cP - z1 * sP;
+    var z2 = y1 * sP + z1 * cP;
+
     return {
-      x: W / 2 + yr * scale,
-      y: H / 2 - xr * scale,
-      z: zr
+      x: W / 2 + y2 * scale,
+      y: H / 2 - x2 * scale,
+      z: z2
     };
   }
 
@@ -129,94 +139,83 @@
   }
 
   function drawPlayer(pos, facing, swing, sway) {
-    // Bigger proportions
-    var HR = 5.5, BL = 14, AL = 11, LL = 10, RL = 10;
+    // Silhouette style — thick strokes, simple shapes (matching intro)
+    var sc = scale;
+    var col = 'rgba(255,255,255,0.85)';
+    var col2 = 'rgba(255,255,255,0.45)';
+    var colR = 'rgba(204,255,0,0.85)';
+    var HR = 4.5, BL = 13, AL = 10, LL = 9, RL = 9;
 
-    var head = project(pos.x, pos.y, BL + HR);
-    var neck = project(pos.x + sway*0.2, pos.y, BL * 0.82);
-    var shoulder = project(pos.x + sway*0.3, pos.y, BL * 0.65);
-    var chest = project(pos.x + sway*0.35, pos.y, BL * 0.5);
-    var waist = project(pos.x + sway*0.35, pos.y, BL * 0.3);
-    var hip = project(pos.x + sway*0.4, pos.y, 1);
-
-    // Wide ready stance with bent knees
-    var footSpread = 5.5;
-    var kneeBend = 3;
-    var footR = project(pos.x + footSpread + sway*0.3, pos.y - LL * 0.75, 0);
-    var footL = project(pos.x - footSpread + sway*0.3, pos.y - LL * 0.75, 0);
-    var kneeR = project(pos.x + footSpread*0.6 + sway*0.2, pos.y - LL * 0.45, kneeBend);
-    var kneeL = project(pos.x - footSpread*0.6 + sway*0.2, pos.y - LL * 0.45, kneeBend);
+    function p(x, y, z) { return project(pos.x + x, pos.y + y, z); }
 
     // Ground shadow
-    var shadow = project(pos.x, pos.y, 0);
-    ctx.fillStyle = 'rgba(0,0,0,0.2)';
-    ctx.beginPath(); ctx.ellipse(shadow.x, shadow.y, 10 * scale/3, 5 * scale/3, 0, 0, Math.PI*2); ctx.fill();
+    var sh = p(0, 0, 0);
+    ctx.fillStyle = 'rgba(0,0,0,0.15)';
+    ctx.beginPath(); ctx.ellipse(sh.x, sh.y, 8*sc/2, 4*sc/2, 0, 0, Math.PI*2); ctx.fill();
+
+    // Legs (spread)
+    var thigh = function(side) { return p(side * 4 + sway*0.3, 0, 3); };
+    var foot = function(side) { return p(side * 7 + sway*0.3, -LL*0.8, 0); };
+    var knee = function(side) { return p(side * 5 + sway*0.2, -LL*0.45, 2); };
+
+    var fR = foot(1), fL = foot(-1);
+    var kR = knee(1), kL = knee(-1);
+    var hip = p(sway*0.3, 0, 1);
+
+    ctx.strokeStyle = col2; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(hip.x, hip.y);
+    ctx.quadraticCurveTo(kR.x, kR.y, fR.x, fR.y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(hip.x, hip.y);
+    ctx.quadraticCurveTo(kL.x, kL.y, fL.x, fL.y); ctx.stroke();
+    dot(fR.x, fR.y, 3*sc/2, col2);
+    dot(fL.x, fL.y, 3*sc/2, col2);
+
+    // Torso — curved thick stroke
+    var neck = p(sway*0.15, 0, BL*0.85);
+    var waist = p(sway*0.3, 0, BL*0.3);
+    ctx.strokeStyle = col; ctx.lineWidth = 7*sc/2; ctx.lineCap = 'round';
+    ctx.beginPath();
+    var midX = (neck.x + waist.x) / 2 - 3;
+    var midY = (neck.y + waist.y) / 2;
+    ctx.moveTo(neck.x, neck.y);
+    ctx.quadraticCurveTo(midX, midY, waist.x, waist.y);
+    ctx.stroke();
 
     // Head
-    dot(head, HR * 1.3, 'rgba(255,255,255,0.9)');
-
-    // Torso: filled shape with gradient
-    ctx.fillStyle = 'rgba(255,255,255,0.3)';
-    ctx.beginPath();
-    ctx.moveTo(shoulder.x - 7, shoulder.y);
-    ctx.lineTo(shoulder.x + 7, shoulder.y);
-    ctx.lineTo(waist.x + 4, waist.y);
-    ctx.lineTo(waist.x - 4, waist.y);
-    ctx.closePath(); ctx.fill();
-    // Spine
-    line(neck, hip, 'rgba(255,255,255,0.55)', 2.5);
-
-    // Legs with knee joints
-    line(hip, kneeR, 'rgba(255,255,255,0.5)', 3);
-    line(kneeR, footR, 'rgba(255,255,255,0.45)', 2.5);
-    line(hip, kneeL, 'rgba(255,255,255,0.5)', 3);
-    line(kneeL, footL, 'rgba(255,255,255,0.45)', 2.5);
+    var head = p(sway*0.1, 0, BL + HR);
+    dot(head.x, head.y, 5*sc/2, col);
 
     // Racket arm
     var baseArm = facing * 0.35;
-    var swingOff = swing * 1.2;
+    var swingOff = swing * 1.1;
     var ra = baseArm + swingOff;
 
-    // Non-racket arm
-    var la = -facing * 0.2 + Math.sin(playerTime * 1.5) * 0.15;
+    var shoulder = p(sway*0.2, 0, BL*0.65);
+    var raEnd = p(Math.cos(ra) * AL, 0, BL*0.65 + Math.sin(ra) * AL * 0.4);
+    var rktEnd = p(Math.cos(ra) * (AL + RL), 0, BL*0.65 + Math.sin(ra) * (AL + RL) * 0.4);
 
-    var raEnd = project(
-      pos.x + Math.cos(ra) * AL,
-      pos.y,
-      BL * 0.65 + Math.sin(ra) * AL * 0.45
-    );
-    var rktEnd = project(
-      pos.x + Math.cos(ra) * (AL + RL),
-      pos.y,
-      BL * 0.65 + Math.sin(ra) * (AL + RL) * 0.45
-    );
-    var laEnd = project(
-      pos.x + Math.cos(la) * AL * 0.7,
-      pos.y,
-      BL * 0.65 + Math.sin(la) * AL * 0.35
-    );
+    ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(shoulder.x, shoulder.y); ctx.lineTo(raEnd.x, raEnd.y); ctx.stroke();
 
-    // Racket arm (thicker)
-    line(shoulder, raEnd, 'rgba(255,255,255,0.65)', 3);
-
-    // Racket handle (bright lime)
-    line(raEnd, rktEnd, 'rgba(204,255,0,0.9)', 3.5);
+    ctx.strokeStyle = colR; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(raEnd.x, raEnd.y); ctx.lineTo(rktEnd.x, rktEnd.y); ctx.stroke();
 
     // Racket head
     var rA = Math.atan2(rktEnd.y - raEnd.y, rktEnd.x - raEnd.x);
     ctx.save();
     ctx.translate(rktEnd.x, rktEnd.y);
     ctx.rotate(rA);
-    ctx.strokeStyle = 'rgba(204,255,0,0.7)';
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.ellipse(0, 0, 6, 3.5, 0, 0, Math.PI*2); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.ellipse(0, 0, 4, 2.2, 0, 0, Math.PI*2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(204,255,0,0.6)'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(0, 0, 5, 3, 0, 0, Math.PI*2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.ellipse(0, 0, 3.5, 2, 0, 0, Math.PI*2); ctx.stroke();
     ctx.restore();
 
-    // Other arm
-    line(shoulder, laEnd, 'rgba(255,255,255,0.45)', 2.5);
+    // Other arm (relaxed)
+    var la = -facing * 0.15;
+    var laEnd = p(Math.cos(la) * AL * 0.6, 0, BL*0.65 + Math.sin(la) * AL * 0.3);
+    ctx.strokeStyle = col2; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(shoulder.x, shoulder.y); ctx.lineTo(laEnd.x, laEnd.y); ctx.stroke();
   }
 
   function getSwing(rallyDir, ballY, playerY) {
