@@ -45,23 +45,23 @@
       [8, -8], [14, 35],
       [-8, -10], [-16, 30],
       [-40, -20], [-20, -32],  // racket arm (elbow, hand)
-      [8, -78], [4, -65]       // reaching arm (hand, elbow)
+      [20, -88], [12, -68]       // reaching arm (hand high right, elbow)
     ],
     // Contact: racket up, ball contact
     contact: [
       [0, -70], [0, -55], [0, -28],
       [6, -5], [10, 38],
       [-6, -8], [-14, 32],
-      [42, -78], [25, -60],    // racket arm (hand UP, elbow)
-      [6, -82], [3, -68]       // reaching arm
+      [45, -80], [26, -62],    // racket arm (hand UP right, elbow)
+      [18, -90], [10, -70]       // reaching arm
     ],
     // Follow-through: racket forward
     follow: [
       [0, -70], [0, -55], [0, -28],
       [4, -2], [8, 40],
       [-4, -6], [-12, 34],
-      [55, -50], [35, -55],    // racket arm (hand forward)
-      [2, -75], [2, -64]       // reaching arm
+      [58, -52], [36, -58],    // racket arm (hand forward)
+      [14, -82], [8, -68]        // reaching arm
     ]
   };
 
@@ -261,10 +261,11 @@
       hitContact = true;
       hitLife = 1;
     } else if (progress < 0.8) {
-      // Ball launched away
+      // Ball launched — arcs forward and upward then starts dropping
       var bp5 = (progress - 0.55) / 0.25;
-      bx = handPos.x + bp5 * W * 0.5;
-      by = handPos.y - bp5 * H * 0.12;
+      // Smooth arc: rises then falls (showing half the curve before exit)
+      bx = handPos.x + bp5 * W * 0.55;
+      by = handPos.y - Math.sin(bp5 * Math.PI * 0.65) * H * 0.14 + bp5 * H * 0.025;
       // Trail
       trail.push({ x: bx, y: by });
       if (trail.length > 15) trail.shift();
