@@ -153,18 +153,20 @@
     ctx.fillStyle = 'rgba(0,0,0,0.15)';
     ctx.beginPath(); ctx.ellipse(sh.x, sh.y, 8*sc/2, 4*sc/2, 0, 0, Math.PI*2); ctx.fill();
 
-    // Legs (straight lines — hip → knee → foot, consistent back leg toward centre)
-    function knee(side) { return p(side * 5 * facing + sway*0.4, -LL*0.5, 2); }
-    function foot(side) { return p(side * 7 * facing + sway*0.5, -LL*0.8, 0); }
+    // Legs — both players same stance: left foot back (-), right foot forward (+)
+    var bk = p(-5 + sway*0.4, -LL*0.5, 2);
+    var bf = p(-7 + sway*0.5, -LL*0.8, 0);
+    var fk = p(5 + sway*0.4, -LL*0.5, 2);
+    var ff = p(7 + sway*0.5, -LL*0.8, 0);
     var hip = p(sway*0.5, 0, 1);
 
     ctx.strokeStyle = col2; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(hip.x, hip.y); ctx.lineTo(knee(1).x, knee(1).y); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(knee(1).x, knee(1).y); ctx.lineTo(foot(1).x, foot(1).y); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(hip.x, hip.y); ctx.lineTo(knee(-1).x, knee(-1).y); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(knee(-1).x, knee(-1).y); ctx.lineTo(foot(-1).x, foot(-1).y); ctx.stroke();
-    dot(foot(1).x, foot(1).y, 3*sc/2, col2);
-    dot(foot(-1).x, foot(-1).y, 3*sc/2, col2);
+    ctx.beginPath(); ctx.moveTo(hip.x, hip.y); ctx.lineTo(bk.x, bk.y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bk.x, bk.y); ctx.lineTo(bf.x, bf.y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(hip.x, hip.y); ctx.lineTo(fk.x, fk.y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(fk.x, fk.y); ctx.lineTo(ff.x, ff.y); ctx.stroke();
+    dot(bf.x, bf.y, 3*sc/2, col2);
+    dot(ff.x, ff.y, 3*sc/2, col2);
 
     // Torso — curved thick stroke
     var neck = p(sway*0.15, 0, BL*0.85);
