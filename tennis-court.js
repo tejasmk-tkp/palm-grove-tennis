@@ -35,6 +35,7 @@
   var BALL_ARC = 18;
   var ballSpeed = BASE_SPEED;
   var hits = [];
+  var hitPuffs = [];
   var trail = [];
 
   var VIEWS = [
@@ -63,9 +64,11 @@
   function project(x, y, z) {
     var rad = targetAngle * Math.PI / 180;
     var c = Math.cos(rad), s = Math.sin(rad);
-    var xr = x * c - z * s;
+    // Y-axis rotation: x (width) mixes with z (height) for vertical axis
+    // z > 0 lifts the ball UP on screen
+    var xr = x * c + z * s;
     var yr = y;
-    var zr = x * s + z * c;
+    var zr = -x * s + z * c;
     return {
       x: W / 2 + yr * scale,
       y: H / 2 - xr * scale,
@@ -126,45 +129,90 @@
   }
 
   function drawPlayer(pos, facing, swing, sway) {
-    var HR = 3.5, BL = 9, AL = 7, LL = 6, RL = 8;
+    var HR = 4, BL = 10, AL = 8, LL = 7, RL = 9;
 
     var head = project(pos.x, pos.y, BL + HR);
-    var shoulder = project(pos.x + sway*0.3, pos.y, BL*0.7);
+    var neck = project(pos.x + sway*0.2, pos.y, BL * 0.8);
+    var shoulder = project(pos.x + sway*0.3, pos.y, BL * 0.65);
+    var waist = project(pos.x + sway*0.35, pos.y, BL * 0.35);
     var hip = project(pos.x + sway*0.4, pos.y, 1);
-    var footR = project(pos.x + 3 + sway*0.3, pos.y - LL*0.85, 0);
-    var footL = project(pos.x - 3 + sway*0.3, pos.y - LL*0.85, 0);
-    var neck = project(pos.x, pos.y, BL*0.85);
 
-    dot(head, HR*1.2, 'rgba(255,255,255,0.9)');
-    line(neck, hip, 'rgba(255,255,255,0.75)', 3);
-    line(hip, footR, 'rgba(255,255,255,0.6)', 2.5);
-    line(hip, footL, 'rgba(255,255,255,0.6)', 2.5);
+    // Feet spread in ready stance
+    var footSpread = 4;
+    var footR = project(pos.x + footSpread + sway*0.3, pos.y - LL * 0.8, 0);
+    var footL = project(pos.x - footSpread + sway*0.3, pos.y - LL * 0.8, 0);
 
-    var base = facing * 0.35;
-    var swOff = swing * 1.0;
-    var ra = base + swOff;
-    var la = -facing * 0.25 + Math.sin(playerTime * 2) * 0.1;
+    // Shadow on ground
+    var shadow = project(pos.x, pos.y, 0);
+    ctx.fillStyle = 'rgba(0,0,0,0.15)';
+    ctx.beginPath(); ctx.ellipse(shadow.x, shadow.y, 8 * scale/3, 4 * scale/3, 0, 0, Math.PI*2); ctx.fill();
 
-    var raEnd = project(pos.x + Math.cos(ra)*AL, pos.y, BL*0.7 + Math.sin(ra)*AL*0.5);
-    var rktEnd = project(pos.x + Math.cos(ra)*(AL+RL), pos.y, BL*0.7 + Math.sin(ra)*(AL+RL)*0.5);
-    var laEnd = project(pos.x + Math.cos(la)*AL*0.8, pos.y, BL*0.7 + Math.sin(la)*AL*0.4);
+    // Head
+    dot(head, HR * 1.3, 'rgba(255,255,255,0.9)');
 
-    line(shoulder, raEnd, 'rgba(255,255,255,0.7)', 2.5);
+    // Torso (trapezoid: shoulders wider than waist)
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath();
+    ctx.moveTo(shoulder.x - 5, shoulder.y);
+    ctx.lineTo(shoulder.x + 5, shoulder.y);
+    ctx.lineTo(waist.x + 3, waist.y);
+    ctx.lineTo(waist.x - 3, waist.y);
+    ctx.closePath(); ctx.fill();
+    // Spine line
+    line(neck, hip, 'rgba(255,255,255,0.5)', 2);
+
+    // Legs
+    line(hip, footR, 'rgba(255,255,255,0.5)', 2.5);
+    line(hip, footL, 'rgba(255,255,255,0.5)', 2.5);
+
+    // Arms
+    var baseArm = facing * 0.3;
+    var swingOff = swing * 1.1;
+    var ra = baseArm + swingOff;  // racket arm
+
+    // Non-racket arm: more natural position
+    var la = -facing * 0.15 + Math.sin(playerTime * 1.5) * 0.15;
+
+    // Racket arm endpoint
+    var raEnd = project(
+      pos.x + Math.cos(ra) * AL,
+      pos.y,
+      BL * 0.65 + Math.sin(ra) * AL * 0.4
+    );
+    // Racket head
+    var rktEnd = project(
+      pos.x + Math.cos(ra) * (AL + RL),
+      pos.y,
+      BL * 0.65 + Math.sin(ra) * (AL + RL) * 0.4
+    );
+    // Other arm
+    var laEnd = project(
+      pos.x + Math.cos(la) * AL * 0.7,
+      pos.y,
+      BL * 0.65 + Math.sin(la) * AL * 0.35
+    );
+
+    // Draw arm
+    line(shoulder, raEnd, 'rgba(255,255,255,0.6)', 2.5);
+
+    // Racket handle
     line(raEnd, rktEnd, 'rgba(204,255,0,0.9)', 3);
 
+    // Racket head (bigger, more visible)
     var rA = Math.atan2(rktEnd.y - raEnd.y, rktEnd.x - raEnd.x);
     ctx.save();
     ctx.translate(rktEnd.x, rktEnd.y);
     ctx.rotate(rA);
     ctx.strokeStyle = 'rgba(204,255,0,0.7)';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.ellipse(0, 0, 4, 2.5, 0, 0, Math.PI*2); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
-    ctx.lineWidth = 0.7;
-    ctx.beginPath(); ctx.ellipse(0, 0, 3, 1.8, 0, 0, Math.PI*2); ctx.stroke();
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(0, 0, 5, 3, 0, 0, Math.PI*2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.ellipse(0, 0, 3.5, 2, 0, 0, Math.PI*2); ctx.stroke();
     ctx.restore();
 
-    line(shoulder, laEnd, 'rgba(255,255,255,0.5)', 2);
+    // Non-racket arm (shorter, relaxed)
+    line(shoulder, laEnd, 'rgba(255,255,255,0.4)', 2);
   }
 
   function getSwing(rallyDir, ballY, playerY) {
@@ -222,17 +270,28 @@
       h.life -= 0.025;
       if (h.life <= 0) { hits.splice(i, 1); continue; }
       var hp = project(h.x, h.y, h.z + h.life * 5);
-      var r = (1 - h.life) * 8 + 2;
-      var a = h.life * 0.7;
+      var r = (1 - h.life) * 10 + 3;
+      var a = h.life * 0.8;
       ctx.strokeStyle = 'rgba(204,255,0,'+a+')';
       ctx.lineWidth = 2;
-      for (var j = 0; j < 4; j++) {
-        var ang = j * Math.PI / 2 + h.life * 0.5;
+      for (var j = 0; j < 6; j++) {
+        var ang = j * Math.PI / 3 + h.life * 0.8;
         ctx.beginPath();
         ctx.moveTo(hp.x + Math.cos(ang)*r*0.3, hp.y + Math.sin(ang)*r*0.3);
         ctx.lineTo(hp.x + Math.cos(ang)*r, hp.y + Math.sin(ang)*r);
         ctx.stroke();
       }
+    }
+    // Puffs
+    for (var k = hitPuffs.length - 1; k >= 0; k--) {
+      var p = hitPuffs[k];
+      p.x += p.vx; p.y += p.vy; p.z += p.vz; p.vy -= 0.03;
+      p.life -= 0.03;
+      if (p.life <= 0) { hitPuffs.splice(k, 1); continue; }
+      var pp = project(p.x, p.y, p.z);
+      var pa = p.life * 0.6;
+      var pr = p.life * 3 + 1;
+      dot(pp, pr, 'rgba(204,255,0,'+pa+')');
     }
   }
 
@@ -287,6 +346,12 @@
       rallyDir *= -1;
       var hitterY = rallyDir === 1 ? P1.y : P2.y;
       hits.push({ x: 0, y: hitterY, z: 2, life: 1 });
+      // spawn puff particles
+      for (var pj = 0; pj < 10; pj++) { hitPuffs.push({
+        x: (Math.random()-0.5)*3, y: hitterY + (Math.random()-0.5)*3, z: 2 + Math.random()*3,
+        vx: (Math.random()-0.5)*0.4, vy: rallyDir * (0.2+Math.random()*0.3), vz: (Math.random()-0.5)*0.3,
+        life: 0.6 + Math.random()*0.4
+      }); }
     }
 
     targetAngle = getViewAngle(scrollProgress);
