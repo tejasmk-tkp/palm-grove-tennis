@@ -1,7 +1,8 @@
 /* ========================================
    PALM GROVES — Full-page Court Animation
-   Scroll-driven rotation, stick figures,
-   ball speed linked to scroll velocity.
+   HUGE court, animated stick figures,
+   ball speed tied to scroll velocity,
+   scroll-driven rotation.
    ======================================== */
 
 (function () {
@@ -12,46 +13,41 @@
   const ctx = canvas.getContext('2d');
   const DPR = window.devicePixelRatio || 1;
 
-  // ---- court space (origin at centre) ----
-  const CW = 50;               // half-width
-  const CH = 115;              // half-depth
-  const NET_H = 5;             // net height
+  // ── court space (origin at centre) ──
+  const CW = 50;
+  const CH = 115;
+  const NET_H = 5;
 
-  // player positions (court coordinates)
-  const P1 = { x: -3, y: -108 };  // bottom baseline
-  const P2 = { x:  3, y:  108 };  // top baseline
+  // player positions
+  const P1 = { x: -3, y: -108 };
+  const P2 = { x:  3, y:  108 };
 
-  // ---- state ----
-  let W, H;
-  let scrollY = 0;
+  // ── state ──
+  let W, H, scale;
   let scrollProgress = 0;
-  let scrollVelocity = 0;       // px/ms, smoothed
-  let ballT = 0;                // 0..1 rally progress
+  let scrollVelocity = 0;      // px/ms smoothed
+  let ballT = 0;
   let rallyDir = 1;
-  let playerTime = 0;           // idle / swing animation clock
+  let playerTime = 0;
   let lastScrollY = 0;
   let lastScrollTime = 0;
-  let prevVelocity = 0;
-  let frameId = null;
 
-  // ---- camera ----
-  const MIN_ANGLE = 8;
+  // ── camera ──
+  const MIN_ANGLE = 5;
   const MAX_ANGLE = 55;
 
-  // ---- ball ----
-  const BASE_SPEED = 0.0025;
+  // ── ball ──
+  const BASE_SPEED = 0.002;
   const BALL_ARC = 16;
-  const BALL_R = 3.5;
   let ballSpeed = BASE_SPEED;
 
-  // ---- project 3D → 2D (rotate around X-axis) ----
+  // ── project 3D → 2D ──
   function project(x, y, z) {
     const angle = MIN_ANGLE + scrollProgress * (MAX_ANGLE - MIN_ANGLE);
     const rad = angle * Math.PI / 180;
     const c = Math.cos(rad), s = Math.sin(rad);
     const yr = y * c - z * s;
     const zr = y * s + z * c;
-    const scale = Math.min(W, H) * 0.42 / CH;
     return {
       x: W / 2 + x * scale,
       y: H / 2 - yr * scale,
@@ -59,7 +55,7 @@
     };
   }
 
-  // ---- helpers ----
+  // ── helpers ──
   function line(a, b, color, w) {
     ctx.strokeStyle = color;
     ctx.lineWidth = w || 1;
@@ -76,284 +72,265 @@
     ctx.fill();
   }
 
-  // ---- draw background ----
+  // ── draw background ──
   function drawBg() {
-    const g = ctx.createRadialGradient(W/2, H*0.45, 0, W/2, H*0.45, Math.max(W,H)*0.7);
-    g.addColorStop(0,   '#1a6b4d');
-    g.addColorStop(0.4, '#0f3d2e');
+    const g = ctx.createRadialGradient(W/2, H*0.45, 0, W/2, H*0.45, Math.max(W,H)*0.8);
+    g.addColorStop(0,   '#1f7055');
+    g.addColorStop(0.35,'#145038');
     g.addColorStop(1,   '#061e16');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
   }
 
-  // ---- draw court lines ----
+  // ── draw court lines (HUGE — fills 80% of viewport) ──
   function drawCourt() {
-    const S = 34; // singles half-width
-    const SL = 42; // service line offset
+    const S = 34;
+    const SL = 42;
 
-    function lp(x, y) { return project(x, y, 0); }
+    function p(x, y) { return project(x, y, 0); }
 
     // court fill
-    const c = [lp(-CW,-CH), lp(CW,-CH), lp(CW,CH), lp(-CW,CH)];
+    const c = [p(-CW,-CH), p(CW,-CH), p(CW,CH), p(-CW,CH)];
     ctx.beginPath();
     ctx.moveTo(c[0].x, c[0].y);
     for (let i = 1; i < 4; i++) ctx.lineTo(c[i].x, c[i].y);
     ctx.closePath();
-    ctx.fillStyle = '#145038';
+    ctx.fillStyle = '#0f3d2e';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(204,255,0,0.25)';
+    ctx.strokeStyle = 'rgba(204,255,0,0.12)';
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // doubles sidelines
-    line(lp(-CW,-CH), lp(-CW,CH), 'rgba(255,255,255,0.85)', 1.5);
-    line(lp( CW,-CH), lp( CW,CH), 'rgba(255,255,255,0.85)', 1.5);
+    // lines (thicker, brighter)
+    function cl(a, b, op, w) { line(a, b, `rgba(255,255,255,${op})`, w); }
 
-    // singles sidelines
-    line(lp(-S,-CH), lp(-S,CH), 'rgba(255,255,255,0.5)', 1);
-    line(lp( S,-CH), lp( S,CH), 'rgba(255,255,255,0.5)', 1);
+    cl(p(-CW,-CH), p(-CW,CH), 0.85, 2);
+    cl(p( CW,-CH), p( CW,CH), 0.85, 2);
+    cl(p(-S,-CH),  p(-S,CH),  0.55, 1.5);
+    cl(p( S,-CH),  p( S,CH),  0.55, 1.5);
+    cl(p(-CW,-CH), p(CW,-CH), 0.95, 3);
+    cl(p(-CW, CH), p(CW, CH), 0.95, 3);
+    cl(p(-S,-SL),  p(S,-SL),  0.7,  2);
+    cl(p(-S, SL),  p(S, SL),  0.7,  2);
+    cl(p(0,-SL),   p(0,0),    0.65, 1.5);
+    cl(p(0, SL),   p(0,0),    0.65, 1.5);
+    cl(p(0,-CH),   p(0,-CH+5),0.85, 2);
+    cl(p(0, CH),   p(0, CH-5),0.85, 2);
 
-    // baselines
-    line(lp(-CW,-CH), lp(CW,-CH), 'rgba(255,255,255,0.9)', 2.5);
-    line(lp(-CW, CH), lp(CW, CH), 'rgba(255,255,255,0.9)', 2.5);
-
-    // service lines
-    line(lp(-S,-SL), lp(S,-SL), 'rgba(255,255,255,0.7)', 1.5);
-    line(lp(-S, SL), lp(S, SL), 'rgba(255,255,255,0.7)', 1.5);
-
-    // centre service line
-    line(lp(0,-SL), lp(0,0), 'rgba(255,255,255,0.6)', 1.2);
-    line(lp(0, SL), lp(0,0), 'rgba(255,255,255,0.6)', 1.2);
-
-    // centre marks
-    line(lp(0,-CH), lp(0,-CH+4), 'rgba(255,255,255,0.8)', 1.5);
-    line(lp(0, CH), lp(0, CH-4), 'rgba(255,255,255,0.8)', 1.5);
-
-    // ---- net ----
+    // net posts
     const npL = project(-CW+2, 0, 0);
     const npR = project( CW-2, 0, 0);
     const npLT = project(-CW+2, 0, NET_H);
     const npRT = project( CW-2, 0, NET_H);
+    cl(npL, npLT, 0.6, 3);
+    cl(npR, npRT, 0.6, 3);
+    cl(npLT, npRT, 0.75, 3);
 
-    // posts
-    line(npL, npLT, 'rgba(204,255,0,0.5)', 2.5);
-    line(npR, npRT, 'rgba(204,255,0,0.5)', 2.5);
-
-    // top band
-    line(npLT, npRT, 'rgba(255,255,255,0.7)', 2.5);
-
-    // net mesh (vertical strands)
-    for (let x = -CW+5; x <= CW-5; x += 5) {
-      line(project(x,0,NET_H), project(x,0,0), 'rgba(255,255,255,0.1)', 0.4);
+    // net mesh
+    for (let x = -CW+5; x <= CW-5; x += 4) {
+      cl(project(x,0,NET_H), project(x,0,0), 0.12, 0.5);
     }
-    // horizontal strands
     for (let h = 1.5; h < NET_H; h += 1.5) {
-      line(project(-CW+2,0,h), project(CW-2,0,h), 'rgba(255,255,255,0.07)', 0.4);
+      cl(project(-CW+2,0,h), project(CW-2,0,h), 0.08, 0.5);
     }
-
-    // centre strap
-    line(project(0,0,0), project(0,0,NET_H), 'rgba(255,255,255,0.35)', 1.2);
+    cl(project(0,0,0), project(0,0,NET_H), 0.4, 1.5);
   }
 
-  // ---- draw stick-figure player ----
-  function drawPlayer(pos, facing, state) {
-    // state: { swing: -1..1 (0=idle), sway: number }
-    const HEAD_R = 2.2;
-    const BODY_LEN = 6;
-    const ARM_LEN = 5;
-    const LEG_LEN = 4.5;
-    const RACKET_LEN = 6;
+  // ── draw stick-figure player ──
+  function drawPlayer(pos, facing, swing, sway) {
+    const HEAD_R = 3;
+    const BODY_LEN = 8;
+    const ARM_LEN = 6;
+    const LEG_LEN = 5.5;
+    const RACKET_LEN = 7;
 
-    // Project body joints
     const head = project(pos.x, pos.y, BODY_LEN + HEAD_R);
-    const shoulder = project(pos.x, pos.y, BODY_LEN * 0.7);
-    const hip = project(pos.x + state.sway * 0.3, pos.y, 1);
-    const footR = project(pos.x + 2 + state.sway * 0.2, pos.y - LEG_LEN * 0.85, 0);
-    const footL = project(pos.x - 2 + state.sway * 0.2, pos.y - LEG_LEN * 0.85, 0);
-
-    // Head
-    dot(head, HEAD_R * 1.1, 'rgba(255,255,255,0.85)');
-
-    // Body (neck → hip)
+    const shoulder = project(pos.x + sway * 0.2, pos.y, BODY_LEN * 0.7);
+    const hip = project(pos.x + sway * 0.3, pos.y, 1);
+    const footR = project(pos.x + 2.5 + sway * 0.2, pos.y - LEG_LEN * 0.85, 0);
+    const footL = project(pos.x - 2.5 + sway * 0.2, pos.y - LEG_LEN * 0.85, 0);
     const neck = project(pos.x, pos.y, BODY_LEN * 0.85);
-    line(neck, hip, 'rgba(255,255,255,0.7)', 2);
 
-    // Legs
-    line(hip, footR, 'rgba(255,255,255,0.6)', 1.5);
-    line(hip, footL, 'rgba(255,255,255,0.6)', 1.5);
+    // head
+    dot(head, HEAD_R * 1.2, 'rgba(255,255,255,0.9)');
 
-    // ---- arms & racket ----
-    // racquet arm angle depends on swing state
-    const swing = state.swing || 0;
-    const baseArmAngle = facing * 0.4; // ready position
-    const swingOffset = swing * 0.8;   // -0.8 backswing, +0.8 follow-through
-    const raAngle = baseArmAngle + swingOffset;
-    const laAngle = -facing * 0.3;      // non-racket arm
+    // body
+    line(neck, hip, 'rgba(255,255,255,0.75)', 2.5);
+
+    // legs
+    line(hip, footR, 'rgba(255,255,255,0.6)', 2);
+    line(hip, footL, 'rgba(255,255,255,0.6)', 2);
+
+    // arms
+    const baseAngle = facing * 0.35;
+    const swingOffset = swing * 0.7;
+    const ra = baseAngle + swingOffset;
+    const la = -facing * 0.25;
 
     const raEnd = project(
-      pos.x + Math.cos(raAngle) * ARM_LEN,
+      pos.x + Math.cos(ra) * ARM_LEN,
       pos.y,
-      BODY_LEN * 0.7 + Math.sin(raAngle) * ARM_LEN * 0.5
+      BODY_LEN * 0.7 + Math.sin(ra) * ARM_LEN * 0.5
     );
 
     const racketEnd = project(
-      pos.x + Math.cos(raAngle) * (ARM_LEN + RACKET_LEN),
+      pos.x + Math.cos(ra) * (ARM_LEN + RACKET_LEN),
       pos.y,
-      BODY_LEN * 0.7 + Math.sin(raAngle) * (ARM_LEN + RACKET_LEN) * 0.5
+      BODY_LEN * 0.7 + Math.sin(ra) * (ARM_LEN + RACKET_LEN) * 0.5
     );
 
     const laEnd = project(
-      pos.x + Math.cos(laAngle) * ARM_LEN * 0.8,
+      pos.x + Math.cos(la) * ARM_LEN * 0.8,
       pos.y,
-      BODY_LEN * 0.7 + Math.sin(laAngle) * ARM_LEN * 0.4
+      BODY_LEN * 0.7 + Math.sin(la) * ARM_LEN * 0.4
     );
 
-    // Racket arm
-    line(shoulder, raEnd, 'rgba(255,255,255,0.65)', 1.8);
+    // arm
+    line(shoulder, raEnd, 'rgba(255,255,255,0.7)', 2);
 
-    // Racket handle
-    line(raEnd, racketEnd, 'rgba(204,255,0,0.7)', 2);
+    // racket handle
+    line(raEnd, racketEnd, 'rgba(204,255,0,0.8)', 2.5);
 
-    // Racket head (ellipse at end)
+    // racket head
+    const rAngle = Math.atan2(racketEnd.y - raEnd.y, racketEnd.x - raEnd.x);
     ctx.save();
-    const racketAngle = Math.atan2(racketEnd.y - raEnd.y, racketEnd.x - raEnd.x);
     ctx.translate(racketEnd.x, racketEnd.y);
-    ctx.rotate(racketAngle);
-    ctx.strokeStyle = 'rgba(204,255,0,0.5)';
-    ctx.lineWidth = 1.2;
+    ctx.rotate(rAngle);
+    ctx.strokeStyle = 'rgba(204,255,0,0.6)';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 3, 1.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 3.5, 2.2, 0, 0, Math.PI * 2);
     ctx.stroke();
-    // strings
-    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
-    ctx.lineWidth = 0.5;
+    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+    ctx.lineWidth = 0.6;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 2.3, 1.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 2.6, 1.5, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
 
-    // Non-racket arm
+    // other arm
     line(shoulder, laEnd, 'rgba(255,255,255,0.5)', 1.5);
   }
 
-  // ---- compute player state from ball position ----
-  function getPlayerState(playerY, ballY, ballApproaching, t, offset) {
+  // ── compute swing ──
+  function getSwing(rallyDir, ballY, playerY) {
+    const isMe = (playerY < 0 && rallyDir === 1) || (playerY > 0 && rallyDir === -1);
+    if (!isMe) return 0;
     const dist = Math.abs(ballY - playerY);
-    const approaching = ballApproaching === (playerY < 0 ? 1 : -1);
-    const phase = t + offset;
-
-    if (dist < 40 && approaching) {
-      // Ball is coming — swing
-      const normalizedDist = dist / 40; // 1 (far) to 0 (close)
-      // Backswing when ball is farther, follow-through when close
-      const swing = Math.sin((1 - normalizedDist) * Math.PI) * 0.8;
-      return { swing: swing * (playerY < 0 ? 1 : -1), sway: Math.sin(phase * 2) * 0.3 };
-    }
-
-    // Idle — slight sway, ready position
-    return { swing: 0, sway: Math.sin(phase * 1.5) * 0.4 };
+    if (dist > 65) return 0;
+    // cos mapping: dist=65 → cos(π) = -1 (full backswing)
+    //              dist=0  → cos(0)  =  1 (full follow-through)
+    return Math.cos((dist / 65) * Math.PI);
   }
 
-  // ---- ball position at time t (0..1) ----
+  // ── ball position ──
   function ballPos(t) {
     const y = -110 + t * 220;
     const z = Math.sin(t * Math.PI) * BALL_ARC;
-    const x = Math.sin(t * Math.PI * 2) * 2;
+    const x = Math.sin(t * Math.PI * 2) * 2.5;
     return { x, y, z };
   }
 
-  // ---- ball trail ----
+  // ── ball trail ──
   const trail = [];
 
-  // ---- draw ball ----
   function drawBall(bp) {
     const p = project(bp.x, bp.y, bp.z);
 
     // trail
     trail.push({ x: bp.x, y: bp.y, z: bp.z });
-    if (trail.length > 15) trail.shift();
+    if (trail.length > 18) trail.shift();
     for (let i = 0; i < trail.length; i++) {
       const t = trail[i];
       const tp = project(t.x, t.y, t.z);
-      const a = (i / trail.length) * 0.35;
-      dot(tp, 2.5 * (i / trail.length), `rgba(204,255,0,${a})`);
+      const a = (i / trail.length) * 0.3;
+      dot(tp, 3 * (i / trail.length), `rgba(204,255,0,${a})`);
     }
 
     // shadow
     const sh = project(bp.x, bp.y, 0);
-    const sr = 1 + (1 - bp.z / BALL_ARC) * 2.5;
-    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    const sr = 1.5 + (1 - bp.z / BALL_ARC) * 3;
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
     ctx.beginPath();
     ctx.ellipse(sh.x, sh.y, sr, sr * 0.6, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // glow
-    const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 14);
+    const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 18);
     g.addColorStop(0, 'rgba(204,255,0,0.5)');
     g.addColorStop(1, 'rgba(204,255,0,0)');
     ctx.fillStyle = g;
-    ctx.fillRect(p.x - 14, p.y - 14, 28, 28);
+    ctx.fillRect(p.x - 18, p.y - 18, 36, 36);
 
     // ball
     ctx.shadowColor = '#ccff00';
-    ctx.shadowBlur = 12;
-    dot(p, BALL_R, '#ccff00');
+    ctx.shadowBlur = 14;
+    dot(p, 4.5, '#ccff00');
     ctx.shadowBlur = 0;
 
     // seam
-    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-    ctx.lineWidth = 0.8;
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, BALL_R, -Math.PI/3, 0);
+    ctx.arc(p.x, p.y, 4.5, -Math.PI/3, 0);
     ctx.stroke();
   }
 
-  // ---- floating particles ----
+  // ── floating particles ──
   function drawParticles(t) {
-    for (let i = 0; i < 10; i++) {
-      const ph = (t / 3000 + i / 10) % 1;
+    for (let i = 0; i < 12; i++) {
+      const ph = (t / 3000 + i / 12) % 1;
       const px = Math.sin(ph * Math.PI * 2 + i * 1.7) * 40;
       const py = Math.cos(ph * Math.PI * 2.3 + i * 0.9) * 90 + 15;
       const pz = Math.sin(ph * Math.PI * 3 + i) * 3 + 2;
       const pp = project(px, py * 0.4, pz);
-      const a = 0.06 + Math.sin(ph * Math.PI * 2) * 0.04;
-      dot(pp, 0.8, `rgba(204,255,0,${a})`);
+      const a = 0.08 + Math.sin(ph * Math.PI * 2) * 0.05;
+      dot(pp, 1, `rgba(204,255,0,${a})`);
     }
   }
 
-  // ---- main draw ----
+  // ── main draw ──
   function draw(time) {
     ctx.clearRect(0, 0, W, H);
     drawBg();
     drawCourt();
     drawParticles(time);
 
-    // ball
     const bp = ballPos(ballT);
-    const ballIsBottomToTop = rallyDir === 1;
 
-    // player states
-    const p1State = getPlayerState(P1.y, bp.y, ballIsBottomToTop, playerTime, 0);
-    const p2State = getPlayerState(P2.y, bp.y, !ballIsBottomToTop, playerTime, 1.3);
+    // player swing
+    const s1 = getSwing(rallyDir, bp.y, P1.y);
+    const s2 = getSwing(rallyDir, bp.y, P2.y);
 
-    // Z-order: draw bottom player first, then ball, then top player
-    // (bottom is at y=-108 which projects to lower screen)
-    // Determine who's "in front" based on projected Y
-    const p1proj = project(P1.x, P1.y, 0);
-    const p2proj = project(P2.x, P2.y, 0);
+    // idle sway based on time
+    const sw1 = Math.sin(playerTime * 1.5) * 0.5;
+    const sw2 = Math.sin(playerTime * 1.5 + 1.3) * 0.5;
 
-    // Draw bottom player (lower on screen)
-    drawPlayer(P1, 1, p1State);
-    drawBall(bp);
-    drawPlayer(P2, -1, p2State);
+    // Z-order: draw based on projected Y (farther away = drawn first)
+    const p1y = project(P1.x, P1.y, 0).y;
+    const p2y = project(P2.x, P2.y, 0).y;
+
+    if (p1y > p2y) {
+      drawPlayer(P2, -1, s2, sw2);
+      drawBall(bp);
+      drawPlayer(P1, 1, s1, sw1);
+    } else {
+      drawPlayer(P1, 1, s1, sw1);
+      drawBall(bp);
+      drawPlayer(P2, -1, s2, sw2);
+    }
   }
 
-  // ---- update ----
+  // ── update ──
   function update(dt) {
-    // decay previous speed toward base
-    const targetSpeed = BASE_SPEED + Math.min(scrollVelocity * 1.5, 0.03);
-    ballSpeed += (targetSpeed - ballSpeed) * 0.08;
+    // decay scroll velocity between scroll events
+    scrollVelocity *= 0.92;
 
+    // target ball speed: base + scroll boost
+    const targetSpeed = BASE_SPEED + Math.min(scrollVelocity * 2, 0.04);
+    ballSpeed += (targetSpeed - ballSpeed) * 0.1;
+
+    // advance ball
     ballT += ballSpeed;
     if (ballT >= 1) {
       ballT = 0;
@@ -363,10 +340,11 @@
     playerTime += dt * 0.001;
   }
 
-  // ---- resize ----
+  // ── resize ──
   function resize() {
     W = window.innerWidth;
     H = window.innerHeight;
+    scale = Math.min(W, H) * 0.8 / CH; // ← HUGE: 80% of viewport
     canvas.width = W * DPR;
     canvas.height = H * DPR;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -374,40 +352,34 @@
   resize();
   window.addEventListener('resize', resize);
 
-  // ---- scroll tracking ----
+  // ── scroll ──
   function onScroll() {
-    scrollY = window.scrollY;
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-    scrollProgress = Math.max(0, Math.min(1, scrollY / maxScroll));
+    scrollProgress = Math.max(0, Math.min(1, window.scrollY / maxScroll));
 
     // velocity
     const now = performance.now();
     if (lastScrollTime > 0) {
       const dt = now - lastScrollTime;
-      const dy = Math.abs(scrollY - lastScrollY);
+      const dy = Math.abs(window.scrollY - lastScrollY);
       if (dt > 5) {
-        const rawVel = dy / dt;
-        prevVelocity = prevVelocity * 0.7 + rawVel * 0.3;
-        scrollVelocity = prevVelocity;
+        scrollVelocity = scrollVelocity * 0.7 + (dy / dt) * 0.3;
       }
     }
-    lastScrollY = scrollY;
+    lastScrollY = window.scrollY;
     lastScrollTime = now;
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  // ---- main loop ----
+  // ── loop ──
   let prevTime = 0;
-
   function loop(time) {
     const dt = prevTime ? time - prevTime : 16;
     prevTime = time;
-
     update(dt);
     draw(time);
-    frameId = requestAnimationFrame(loop);
+    requestAnimationFrame(loop);
   }
-
-  frameId = requestAnimationFrame(loop);
+  requestAnimationFrame(loop);
 })();
