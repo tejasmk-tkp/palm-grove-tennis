@@ -129,12 +129,12 @@
     cl(_p(0,-CH),   _p(0,-CH+5),0.85, 2);
     cl(_p(0, CH),   _p(0, CH-5),0.85, 2);
 
-    // net
-    var nB = project(0, -CH+1, 0), nT = project(0, CH-1, 0);
-    var nBt = project(0, -CH+1, NET_H), nTt = project(0, CH-1, NET_H);
-    cl(nB, nBt, 0.6, 3); cl(nT, nTt, 0.6, 3); cl(nBt, nTt, 0.75, 3);
-    for (var y2 = -CH+6; y2 <= CH-6; y2 += 5)
-      cl(project(0, y2, NET_H), project(0, y2, 0), 0.1, 0.5);
+    // net — runs along court width (x-axis) at y=0 → vertical on screen
+    var nL = project(-CW+2, 0, 0), nR = project(CW-2, 0, 0);
+    var nLt = project(-CW+2, 0, NET_H), nRt = project(CW-2, 0, NET_H);
+    cl(nL, nLt, 0.6, 3); cl(nR, nRt, 0.6, 3); cl(nLt, nRt, 0.75, 3);
+    for (var x2 = -CW+5; x2 <= CW-5; x2 += 4)
+      cl(project(x2, 0, NET_H), project(x2, 0, 0), 0.1, 0.5);
     cl(project(0,0,0), project(0,0,NET_H), 0.4, 1.5);
   }
 
