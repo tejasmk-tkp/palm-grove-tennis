@@ -129,90 +129,94 @@
   }
 
   function drawPlayer(pos, facing, swing, sway) {
-    var HR = 4, BL = 10, AL = 8, LL = 7, RL = 9;
+    // Bigger proportions
+    var HR = 5.5, BL = 14, AL = 11, LL = 10, RL = 10;
 
     var head = project(pos.x, pos.y, BL + HR);
-    var neck = project(pos.x + sway*0.2, pos.y, BL * 0.8);
+    var neck = project(pos.x + sway*0.2, pos.y, BL * 0.82);
     var shoulder = project(pos.x + sway*0.3, pos.y, BL * 0.65);
-    var waist = project(pos.x + sway*0.35, pos.y, BL * 0.35);
+    var chest = project(pos.x + sway*0.35, pos.y, BL * 0.5);
+    var waist = project(pos.x + sway*0.35, pos.y, BL * 0.3);
     var hip = project(pos.x + sway*0.4, pos.y, 1);
 
-    // Feet spread in ready stance
-    var footSpread = 4;
-    var footR = project(pos.x + footSpread + sway*0.3, pos.y - LL * 0.8, 0);
-    var footL = project(pos.x - footSpread + sway*0.3, pos.y - LL * 0.8, 0);
+    // Wide ready stance with bent knees
+    var footSpread = 5.5;
+    var kneeBend = 3;
+    var footR = project(pos.x + footSpread + sway*0.3, pos.y - LL * 0.75, 0);
+    var footL = project(pos.x - footSpread + sway*0.3, pos.y - LL * 0.75, 0);
+    var kneeR = project(pos.x + footSpread*0.6 + sway*0.2, pos.y - LL * 0.45, kneeBend);
+    var kneeL = project(pos.x - footSpread*0.6 + sway*0.2, pos.y - LL * 0.45, kneeBend);
 
-    // Shadow on ground
+    // Ground shadow
     var shadow = project(pos.x, pos.y, 0);
-    ctx.fillStyle = 'rgba(0,0,0,0.15)';
-    ctx.beginPath(); ctx.ellipse(shadow.x, shadow.y, 8 * scale/3, 4 * scale/3, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.beginPath(); ctx.ellipse(shadow.x, shadow.y, 10 * scale/3, 5 * scale/3, 0, 0, Math.PI*2); ctx.fill();
 
     // Head
     dot(head, HR * 1.3, 'rgba(255,255,255,0.9)');
 
-    // Torso (trapezoid: shoulders wider than waist)
-    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    // Torso: filled shape with gradient
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
     ctx.beginPath();
-    ctx.moveTo(shoulder.x - 5, shoulder.y);
-    ctx.lineTo(shoulder.x + 5, shoulder.y);
-    ctx.lineTo(waist.x + 3, waist.y);
-    ctx.lineTo(waist.x - 3, waist.y);
+    ctx.moveTo(shoulder.x - 7, shoulder.y);
+    ctx.lineTo(shoulder.x + 7, shoulder.y);
+    ctx.lineTo(waist.x + 4, waist.y);
+    ctx.lineTo(waist.x - 4, waist.y);
     ctx.closePath(); ctx.fill();
-    // Spine line
-    line(neck, hip, 'rgba(255,255,255,0.5)', 2);
+    // Spine
+    line(neck, hip, 'rgba(255,255,255,0.55)', 2.5);
 
-    // Legs
-    line(hip, footR, 'rgba(255,255,255,0.5)', 2.5);
-    line(hip, footL, 'rgba(255,255,255,0.5)', 2.5);
+    // Legs with knee joints
+    line(hip, kneeR, 'rgba(255,255,255,0.5)', 3);
+    line(kneeR, footR, 'rgba(255,255,255,0.45)', 2.5);
+    line(hip, kneeL, 'rgba(255,255,255,0.5)', 3);
+    line(kneeL, footL, 'rgba(255,255,255,0.45)', 2.5);
 
-    // Arms
-    var baseArm = facing * 0.3;
-    var swingOff = swing * 1.1;
-    var ra = baseArm + swingOff;  // racket arm
+    // Racket arm
+    var baseArm = facing * 0.35;
+    var swingOff = swing * 1.2;
+    var ra = baseArm + swingOff;
 
-    // Non-racket arm: more natural position
-    var la = -facing * 0.15 + Math.sin(playerTime * 1.5) * 0.15;
+    // Non-racket arm
+    var la = -facing * 0.2 + Math.sin(playerTime * 1.5) * 0.15;
 
-    // Racket arm endpoint
     var raEnd = project(
       pos.x + Math.cos(ra) * AL,
       pos.y,
-      BL * 0.65 + Math.sin(ra) * AL * 0.4
+      BL * 0.65 + Math.sin(ra) * AL * 0.45
     );
-    // Racket head
     var rktEnd = project(
       pos.x + Math.cos(ra) * (AL + RL),
       pos.y,
-      BL * 0.65 + Math.sin(ra) * (AL + RL) * 0.4
+      BL * 0.65 + Math.sin(ra) * (AL + RL) * 0.45
     );
-    // Other arm
     var laEnd = project(
       pos.x + Math.cos(la) * AL * 0.7,
       pos.y,
       BL * 0.65 + Math.sin(la) * AL * 0.35
     );
 
-    // Draw arm
-    line(shoulder, raEnd, 'rgba(255,255,255,0.6)', 2.5);
+    // Racket arm (thicker)
+    line(shoulder, raEnd, 'rgba(255,255,255,0.65)', 3);
 
-    // Racket handle
-    line(raEnd, rktEnd, 'rgba(204,255,0,0.9)', 3);
+    // Racket handle (bright lime)
+    line(raEnd, rktEnd, 'rgba(204,255,0,0.9)', 3.5);
 
-    // Racket head (bigger, more visible)
+    // Racket head
     var rA = Math.atan2(rktEnd.y - raEnd.y, rktEnd.x - raEnd.x);
     ctx.save();
     ctx.translate(rktEnd.x, rktEnd.y);
     ctx.rotate(rA);
     ctx.strokeStyle = 'rgba(204,255,0,0.7)';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.ellipse(0, 0, 5, 3, 0, 0, Math.PI*2); ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(0, 0, 6, 3.5, 0, 0, Math.PI*2); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,0.2)';
-    ctx.lineWidth = 0.8;
-    ctx.beginPath(); ctx.ellipse(0, 0, 3.5, 2, 0, 0, Math.PI*2); ctx.stroke();
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(0, 0, 4, 2.2, 0, 0, Math.PI*2); ctx.stroke();
     ctx.restore();
 
-    // Non-racket arm (shorter, relaxed)
-    line(shoulder, laEnd, 'rgba(255,255,255,0.4)', 2);
+    // Other arm
+    line(shoulder, laEnd, 'rgba(255,255,255,0.45)', 2.5);
   }
 
   function getSwing(rallyDir, ballY, playerY) {
@@ -226,9 +230,12 @@
 
   function ballPos(t) {
     var e = 1 - Math.pow(1 - t, 2);
+    // Ball starts/ends at racquet height (~9 units above court)
+    var hitZ = 9;
+    var z = hitZ + Math.sin(t * Math.PI) * (BALL_ARC - hitZ);
     return {
       y: -108 + e * 216,
-      z: Math.sin(t * Math.PI) * BALL_ARC,
+      z: z,
       x: Math.sin(t * Math.PI * 2.5) * 3
     };
   }
