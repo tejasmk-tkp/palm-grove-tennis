@@ -153,9 +153,9 @@
     ctx.fillStyle = 'rgba(0,0,0,0.15)';
     ctx.beginPath(); ctx.ellipse(sh.x, sh.y, 8*sc/2, 4*sc/2, 0, 0, Math.PI*2); ctx.fill();
 
-    // Legs (straight lines — hip → knee → foot)
-    function knee(side) { return p(side * 5 + sway*0.4, -LL*0.5, 2); }
-    function foot(side) { return p(side * 7 + sway*0.5, -LL*0.8, 0); }
+    // Legs (straight lines — hip → knee → foot, consistent back leg toward centre)
+    function knee(side) { return p(side * 5 * facing + sway*0.4, -LL*0.5, 2); }
+    function foot(side) { return p(side * 7 * facing + sway*0.5, -LL*0.8, 0); }
     var hip = p(sway*0.5, 0, 1);
 
     ctx.strokeStyle = col2; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
